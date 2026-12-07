@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#1b7a4b">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Croupier">
+<meta name="description" content="Interactieve leeromgeving voor de croupieropleiding: theorie, tableau, betalingsvolgorde en uitbetalingen. Werkt offline.">
+<title>Croupier Trainer</title>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" href="icon-192.png">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<main id="view" class="wrap"></main>
+
+<section id="quiz" class="wrap hidden" aria-live="polite">
+  <div class="qtop" id="qtop">
+    <button class="icon-btn" id="qStop" aria-label="Stoppen"></button>
+    <span id="qcount"></span>
+    <span style="width:42px"></span>
+  </div>
+  <div class="bar mt10" id="barWrap"><div id="bar"></div></div>
+  <div class="bar thin mt6" id="qtWrap"><div id="qtBar"></div></div>
+  <div class="qtools">
+    <div class="row"><div class="combo" id="combo"></div></div>
+  </div>
+  <div class="qbox" id="qbox">
+    <div class="qcat" id="qcat"></div>
+    <div class="qvis" id="qvis"></div>
+    <div class="q" id="qtext"></div>
+    <div class="ansrow"><div class="ans" id="ans"></div><span class="unit hidden" id="unit"></span></div>
+    <div class="fb" id="fb"></div>
+  </div>
+  <div class="pad" id="pad"></div>
+</section>
+
+<nav id="tabbar" class="tabbar hidden" aria-label="Hoofdmenu"></nav>
+<input type="file" id="importFile" accept="application/json,.json" class="hidden">
+<script>
+// Toont fouten op het scherm, zodat er een screenshot van gemaakt kan worden.
+(function () {
+  function show(msg) {
+    var el = document.getElementById("errbox");
+    if (!el) {
+      el = document.createElement("div"); el.id = "errbox";
+      el.style.cssText = "position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:99;background:#fff3f3;color:#8a1c1c;border:2px solid #d1343a;border-radius:14px;padding:12px 14px;font:13px/1.4 -apple-system,system-ui,sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.2)";
+      el.onclick = function () { el.remove(); };
+      document.body.appendChild(el);
+    }
+    el.innerHTML = "<b>Er ging iets mis.</b> Maak een screenshot hiervan.<br><code style='word-break:break-all'>" + String(msg).replace(/</g, "&lt;") + "</code><br><small>Tik om te sluiten</small>";
+  }
+  window.addEventListener("error", function (e) { show((e.message || "fout") + " @ " + (e.filename || "").split("/").pop() + ":" + (e.lineno || "?") + ":" + (e.colno || "?")); });
+  window.addEventListener("unhandledrejection", function (e) { var r = e.reason; show("Promise: " + (r && (r.stack || r.message) || r)); });
+  window.__showErr = show;
+})();
+</script>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>
