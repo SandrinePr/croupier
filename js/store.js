@@ -23,6 +23,8 @@ function hydrate(d) {
     if (d[k] === undefined || d[k] === null) d[k] = def[k];
     else if (NESTED.includes(k)) for (const kk in def[k]) if (d[k][kk] === undefined) d[k][kk] = def[k][kk];
   }
+  // Tafel van 6 is verwijderd uit de trainer.
+  if (d.sel && Array.isArray(d.sel.tafels)) d.sel.tafels = d.sel.tafels.filter(t => t !== 6);
   return d;
 }
 

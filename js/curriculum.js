@@ -121,25 +121,22 @@ export const PHRASES = {
 };
 
 export const CHAPTERS = [
-  { id: "h1", name: "Hoofdstuk 1 – Basiskennis", topics: ["kansbenamingen", "opening", "kleuren", "kolommen"] },
+  { id: "h1", name: "Hoofdstuk 1 – Tafelopening", topics: ["opening"] },
   { id: "h2", name: "Hoofdstuk 2 – Praktijk", topics: ["plaatsen", "buitenorde", "volgorde"] },
-  { id: "h3", name: "Hoofdstuk 3 – Rien ne va & tips", topics: ["rien", "tipsSix", "tipsStreet", "tipsCorner", "pictures"] },
+  { id: "h3", name: "Hoofdstuk 3 – Rien ne va", topics: ["rien", "pictures"] },
   { id: "h5", name: "Hoofdstuk 5 – Procedures", topics: ["stukje", "handen"] },
   { id: "h6", name: "Hoofdstuk 6 – Fouten", topics: ["fabriceren", "verschoven"] }
 ];
 
 export const HOME_MODULES = [
-  { id: "theorie", name: "Theorie", desc: "Alle theorie door elkaar of per hoofdstuk", sym: "☰", color: "#2f6fb0", screen: "theory" },
+  { id: "theorie", name: "Theorie", desc: "Opening, Rien ne va, procedures en fouten", sym: "☰", color: "#2f6fb0", screen: "theory" },
   { id: "kansbenamingen", name: "Kansbenamingen", desc: "Namen, aantallen en uitkeringen", sym: "◎", color: "#b7791f", cat: "kansbenamingen" },
   { id: "kleuren", name: "Kleuren en kolommen", desc: "Rood/zwart/groen en kolom 34/35/36", sym: "●", color: "#c62828", cat: "kleuren" },
   { id: "plaatsen", name: "Chips plaatsen", desc: "Plaats chips op het tableau", sym: "⌖", color: "#2f6fb0", cat: "plaatsen" },
   { id: "buitenorde", name: "Betalingsvolgorde buiten", desc: "Kolommen, dozijnen en enkelvoudige kansen", sym: "⇄", color: "#0b7285", cat: "buitenorde" },
   { id: "volgorde", name: "Betalingsvolgorde nummers", desc: "Sixlines tot straight up", sym: "123", color: "#7048e8", cat: "volgorde" },
-  { id: "tipsSix", name: "Sixlines", desc: "Tips, tricks en oefeningen", sym: "6", color: "#2b8a3e", cat: "tipsSix" },
-  { id: "tipsStreet", name: "Streets", desc: "Tips, tricks en oefeningen", sym: "3", color: "#5c7cfa", cat: "tipsStreet" },
-  { id: "tipsCorner", name: "Corners", desc: "Tips, tricks en oefeningen", sym: "4", color: "#e67700", cat: "tipsCorner" },
   { id: "pictures", name: "Picture bets", desc: "De 14 picture bets", sym: "◉", color: "#c2255c", cat: "pictures" },
-  { id: "tafels", name: "Tafeltjes", desc: "Tafels van 5, 6, 8, 11, 17 en 35", sym: "×", color: "#1b7a4b", cat: "tafels" },
+  { id: "tafels", name: "Tafeltjes", desc: "Tafels van 5, 8, 11, 17 en 35", sym: "×", color: "#1b7a4b", cat: "tafels" },
   { id: "groot", name: "Grote uitbetalingen", desc: "Simulator voor grote stacks", sym: "Σ", color: "#e8590c", cat: "groot" },
   { id: "proeftoets", name: "Proeftoets", desc: "Theorie en praktijk gecombineerd", sym: "✓", color: "#c9a227", screen: "exam" },
   { id: "me", name: "Mijn voortgang", desc: "Scores, fouten en zwakke punten", sym: "◔", color: "#495057", screen: "me" }

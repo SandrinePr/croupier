@@ -1,11 +1,11 @@
 // Network-first: altijd de nieuwste versie als er internet is, anders de opgeslagen versie.
-const CACHE = "croupier-v25";
+const CACHE = "croupier-v26";
 const FILES = [
   "./", "./index.html", "./manifest.json", "./icon-192.png", "./icon-512.png", "./css/app.css",
   "./js/app.js", "./js/store.js", "./js/content.js", "./js/game.js", "./js/quiz.js", "./js/ui.js", "./js/fx.js",
   "./js/roulette.js", "./js/blank.js", "./js/payout.js", "./js/picture.js",
   "./js/curriculum.js", "./js/notation.js", "./js/outsideOrder.js", "./js/answerCheck.js",
-  "./js/theory.js", "./js/practice.js", "./js/tipsSix.js", "./js/tipsStreet.js", "./js/tipsCorner.js"
+  "./js/theory.js", "./js/practice.js"
 ];
 
 self.addEventListener("install", e => {

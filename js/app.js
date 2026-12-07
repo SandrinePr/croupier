@@ -106,7 +106,7 @@ function vTheory() {
   const ch = state.theoryCh;
   return `
   <header class="hdr"><div class="title">${backBtn("home")}<h1>Theorie</h1></div></header>
-  <p class="sub">Oefen alle theorie door elkaar of selecteer hoofdstukken. In oefenmodus krijg je direct feedback; in toetsmodus pas na afloop.</p>
+  <p class="sub">Tafelopening, Rien ne va, procedures en foutmeldingen. Kansbenamingen en kleuren oefen je in de aparte modules. In oefenmodus krijg je direct feedback; in toetsmodus pas na afloop.</p>
   <h2>Hoofdstukken</h2>
   <div class="chip-sel">${THEORY_CHAPTER_FILTERS.map(c =>
     `<button class="chip-btn ${ch.includes(c.id) ? "on" : ""}" data-act="theoryCh" data-id="${c.id}">${c.name}</button>`

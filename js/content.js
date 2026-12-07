@@ -4,13 +4,9 @@ import { randomSpot, TYPE_NAMES } from "./blank.js";
 import { makeRound, payoutSVG, betsAround, TYPE_NL, PAYS } from "./payout.js";
 import { makePicture, pictureSVG, breakdown, PICTURES } from "./picture.js";
 import { D } from "./store.js";
-import { INSIDE_BETS, formatInsidePayout } from "./curriculum.js";
-import { theoryItems, theoryGen, allTheoryItems } from "./theory.js";
+import { INSIDE_BETS, OUTSIDE_BETS, formatInsidePayout } from "./curriculum.js";
+import { theoryItems } from "./theory.js";
 import { placeItem, buitenOrdeItem, openingTapItem } from "./practice.js";
-import { genSix } from "./tipsSix.js";
-import { genStreet } from "./tipsStreet.js";
-import { genCorner } from "./tipsCorner.js";
-import { parseBet, formatBet, promptLabel } from "./notation.js";
 
 const R = Math.random;
 export const ri = (a, b) => a + Math.floor(R() * (b - a + 1));
@@ -23,7 +19,7 @@ export function fmt(n) {
 }
 
 export const DIFFS = ["Makkelijk", "Gemiddeld", "Moeilijk"];
-export const TABLES = [5, 6, 8, 11, 17, 35];
+export const TABLES = [5, 8, 11, 17, 35];
 export const TBL = [
   { list: TABLES, mult: 10 },
   { list: TABLES, mult: 20 },
@@ -41,7 +37,6 @@ function tafelHint(t, m) {
     case 17: return `${m} × 20 − ${m} × 3 = ${m * 20} − ${m * 3}`;
     case 11: return `${m} × 10 + ${m} = ${m * 10} + ${m}`;
     case 8: return `drie keer verdubbelen: ${m * 2}, ${m * 4}, ${m * 8}`;
-    case 6: return `${m} × 5 + ${m} = ${m * 5} + ${m}`;
     case 5: return `${m} × 10 : 2 = ${m * 10} : 2`;
   }
   return "";
@@ -108,13 +103,12 @@ function betItem(d) {
   });
 }
 
-/* ---------- kansbenamingen (theorie + tableau) ---------- */
+/* ---------- kansbenamingen ---------- */
 function kansGen(d) {
-  const pool = theoryItems(["h1"]).filter(q => q.fk && (q.fk.startsWith("kans") || q.fk === "topline-nums"));
-  if (d === 0) return pick(pool.filter(q => /odds|count|name/.test(q.fk || "")));
-  if (R() < 0.35) {
+  const style = (D.settings && D.settings.payoutStyle) || "odds";
+  const roll = R();
+  if (roll < 0.35 || d === 0) {
     const b = pick(INSIDE_BETS);
-    const style = (D.settings && D.settings.payoutStyle) || "odds";
     return Q("kansbenamingen", `Uitkering ${b.name}?`, 0, `${b.name}: ${b.count} getallen, ${b.odds}:1`, {
       t: `Uitkering ${b.name}`, noEq: true, fk: "kans-ui-" + b.id,
       steps: [{ kind: "text", name: "uit", label: `Wat is de winstuitkering van ${b.name}?`,
@@ -122,7 +116,31 @@ function kansGen(d) {
       answerText: formatInsidePayout(b, style)
     });
   }
-  return pick(pool.length ? pool : theoryItems(["h1"]));
+  if (roll < 0.55) {
+    const b = pick(INSIDE_BETS);
+    return Q("kansbenamingen", `Hoeveel getallen dekt ${b.name}?`, b.count, `${b.name}: ${b.count}`, {
+      t: `Aantal ${b.name}`, noEq: true, fk: "kans-n-" + b.id,
+      steps: [{ kind: "num", name: "aantal", a: b.count, unit: "getallen" }],
+      answerText: String(b.count)
+    });
+  }
+  if (roll < 0.75) {
+    const b = pick(OUTSIDE_BETS);
+    return Q("kansbenamingen", `Totale teruggave bij ${b.name}?`, 0, `${b.name}: ×${b.total}`, {
+      t: `Teruggave ${b.name}`, noEq: true, fk: "out-" + b.id,
+      steps: [{ kind: "text", name: "ter", label: `Totale teruggave inclusief inzet bij ${b.name}?`,
+        criteria: { type: "any", exact: `×${b.total}`, aliases: [`×${b.total}`, `x${b.total}`, String(b.total)] } }],
+      answerText: `×${b.total}`
+    });
+  }
+  const b = pick(INSIDE_BETS);
+  const names = INSIDE_BETS.map(x => x.name);
+  const choices = names.slice().sort(() => R() - 0.5);
+  return Q("kansbenamingen", `Welke kans hoort bij ${formatInsidePayout(b, style)}?`, 0, `${b.name}: ${b.odds}:1`, {
+    t: `Naam bij ${formatInsidePayout(b, style)}`, noEq: true, fk: "kans-name-" + b.id,
+    steps: [{ kind: "choice", name: "naam", choices, a: choices.indexOf(b.name) }],
+    answerText: b.name
+  });
 }
 
 /* ---------- plaatsen ---------- */
@@ -145,8 +163,8 @@ function volgordeItem(d) {
 }
 
 /* ---------- picture bets ---------- */
-function picLabel(p) {
-  return Object.entries(p.b).map(([t, c]) => `${c}× ${t}`).join(" + ") + ` = ${p.v}`;
+function picCombo(p) {
+  return Object.entries(p.b).map(([t, c]) => `${c}× ${t}`).join(" + ");
 }
 function pictureItem(d) {
   const pic = makePicture(Math.min(d, 2));
@@ -154,11 +172,12 @@ function pictureItem(d) {
     const p = pick(PICTURES);
     const others = PICTURES.filter(x => x.v !== p.v).sort(() => R() - 0.5).slice(0, 3);
     const opts = [p, ...others].sort(() => R() - 0.5);
-    const choices = opts.map(picLabel);
-    return Q("pictures", `Welke picture bet is ${p.v}?`, p.v, picLabel(p), {
+    const choices = opts.map(picCombo);
+    const correct = picCombo(p);
+    return Q("pictures", `Welke combinatie hoort bij picture ${p.v}?`, p.v, `${correct} = ${p.v}`, {
       t: `Picture waarde ${p.v}`, noEq: true, fk: "pic-v-" + p.v,
-      steps: [{ kind: "choice", name: "pic", label: `Welke combinatie hoort bij uitbetaling ${p.v}?`, choices, a: choices.indexOf(picLabel(p)) }],
-      answerText: picLabel(p)
+      steps: [{ kind: "choice", name: "pic", label: `Welke chipcombinatie geeft uitbetaling ${p.v}?`, choices, a: choices.indexOf(correct) }],
+      answerText: `${correct} = ${p.v}`
     });
   }
   return Q("pictures", "", pic.v, breakdown(pic), {
@@ -180,42 +199,26 @@ const GROOT_COLORS = [
 ];
 function grootItem(d) {
   const n = ri(4, 36), max = GROOT_MAX[d] ?? 5;
-  const nColors = d === 0 ? 1 : d === 1 ? ri(1, 3) : ri(2, 5);
-  const players = GROOT_COLORS.slice(0, nColors).map(c => ({ ...c }));
+  const players = [GROOT_COLORS[0]];
   const around = betsAround(n);
   const take = d === 0 ? around : around.filter(() => R() < 0.85);
   const bets = (take.length ? take : around).map(b => ({
-    ...b, count: ri(1, max), player: ri(0, players.length - 1)
+    ...b, count: ri(1, max), player: 0
   }));
-  // Ensure each color has at least one bet
-  players.forEach((_, i) => { if (!bets.some(b => b.player === i)) bets[ri(0, bets.length - 1)].player = i; });
 
   const payFor = (list) => list.reduce((s, b) => s + b.count * PAYS[b.type], 0);
   const total = payFor(bets);
-  const lines = players.map((pl, i) => {
-    const mine = bets.filter(b => b.player === i);
-    const byType = ["six", "street", "corner", "split", "straight"].map(t => {
-      const cs = mine.filter(b => b.type === t);
-      if (!cs.length) return "";
-      const sum = cs.reduce((a, b) => a + b.count, 0);
-      return `${TYPE_NL[t]} ${sum}×${PAYS[t]}=${sum * PAYS[t]}`;
-    }).filter(Boolean).join(", ");
-    return `${pl.name}: ${byType} → ${payFor(mine)}`;
-  });
+  const byType = ["six", "street", "corner", "split", "straight"].map(t => {
+    const cs = bets.filter(b => b.type === t);
+    if (!cs.length) return "";
+    const sum = cs.reduce((a, b) => a + b.count, 0);
+    return `${TYPE_NL[t]} ${sum}×${PAYS[t]}=${sum * PAYS[t]}`;
+  }).filter(Boolean).join(", ");
+  const hint = `${players[0].name}: ${byType} → ${total}`;
 
-  if (nColors > 1 && R() < 0.45) {
-    const pi = ri(0, players.length - 1);
-    const mine = bets.filter(b => b.player === pi);
-    const pay = payFor(mine);
-    return Q("groot", `Nummer ${n}: ${players[pi].name}`, pay, lines.join("<br>") + `<br>Totaal alle kleuren: ${total}`, {
-      t: `Nummer ${n}: uitbetaling ${players[pi].name}`, visual: payoutSVG({ n, bets, players }), noEq: true,
-      steps: [{ kind: "num", name: "uitbetaling", label: `Nummer ${n} valt. Hoeveel stukken voor ${players[pi].name}?`, unit: "stukken", a: pay }],
-      answerText: String(pay)
-    });
-  }
-  return Q("groot", `Nummer ${n} valt`, total, lines.join("<br>") + `<br>Totaal: ${total}`, {
+  return Q("groot", `Nummer ${n} valt`, total, hint, {
     t: `Nummer ${n}: grote uitbetaling`, visual: payoutSVG({ n, bets, players }), noEq: true,
-    steps: [{ kind: "num", name: "uitbetaling", label: `Nummer ${n} valt. Hoeveel stukken${nColors > 1 ? " in totaal" : ""}?`, unit: "stukken", a: total }],
+    steps: [{ kind: "num", name: "uitbetaling", label: `Nummer ${n} valt. Hoeveel stukken?`, unit: "stukken", a: total }],
     answerText: String(total)
   });
 }
@@ -234,9 +237,9 @@ function theorieGen(d, chapters) {
 export const CATS = [
   {
     id: "theorie", name: "Theorie", sym: "☰", color: "#2f6fb0", defD: 1, wide: true,
-    desc: "Alle theorie: kansbenamingen, opening, kleuren, Rien ne va, handen wassen, meldingen. Kies hoofdstukken of alles door elkaar.",
+    desc: "Tafelopening, Rien ne va, stukje gevallen, handen wassen, fabriceren en verschoven chips. Kansbenamingen en kleuren zitten in aparte modules.",
     dnames: ["H1", "H1+H3", "Alles"],
-    levels: ["Hoofdstuk 1", "Hoofdstuk 1 en 3", "Alle theoriehoofdstukken"],
+    levels: ["Tafelopening", "Opening + Rien ne va", "Alle theoriehoofdstukken"],
     gen: d => theorieGen(d, d === 0 ? ["h1"] : d === 1 ? ["h1", "h3"] : ["h1", "h3", "h5", "h6"]),
     items: d => theoryItems(d === 0 ? ["h1"] : d === 1 ? ["h1", "h3"] : ["h1", "h3", "h5", "h6"]).map(q => ({ ...q, cat: "theorie" }))
   },
@@ -249,7 +252,7 @@ export const CATS = [
   },
   {
     id: "tafels", name: "Uitbetalingstafels", sym: "×", color: "#1b7a4b", tables: true, defD: 1,
-    desc: "De tafels van 5, 6, 8, 11, 17 en 35. Zet hieronder de tafels aan die je wilt oefenen.",
+    desc: "De tafels van 5, 8, 11, 17 en 35. Zet hieronder de tafels aan die je wilt oefenen.",
     dnames: ["×10", "×20"],
     levels: ["Tot en met ×10", "Tot en met ×20"],
     items: tableItems(tafelItem), gen: tableGen(tafelItem)
@@ -275,9 +278,9 @@ export const CATS = [
   },
   {
     id: "plaatsen", name: "Chips plaatsen", sym: "⌖", color: "#2f6fb0", defD: 2,
-    desc: "Plaats chips op het tableau. Gebruikt opleidingsnotatie zoals 1/3, 2/6 (corner) en 1/6 (sixline).",
+    desc: "Plaats chips op het tableau aan de hand van notatie zoals 19, 2/5, 1/3, 2/6, 1/6 of topline — zonder de kanssoort te noemen.",
     dnames: ["Nummers", "Combinaties", "Alles"],
-    levels: ["Straight ups", "Split, street, corner, sixline, topline", "Alles door elkaar"],
+    levels: ["Alleen nummers", "Combinaties (splits t/m topline)", "Alles door elkaar"],
     gen: d => plekItem(d)
   },
   {
@@ -295,27 +298,6 @@ export const CATS = [
     gen: d => volgordeItem(d)
   },
   {
-    id: "tipsSix", name: "Sixlines", sym: "6", color: "#2b8a3e", defD: 1,
-    desc: "Tips, chipplaatsing, uitkering 5:1 en rekentrucs voor sixlines.",
-    dnames: ["Tips", "Oefenen", "Rekenen"],
-    levels: ["Uitleg en herkennen", "Plaatsen en rekenen", "Moeilijkere stacks"],
-    gen: d => genSix(d)
-  },
-  {
-    id: "tipsStreet", name: "Streets", sym: "3", color: "#5c7cfa", defD: 1,
-    desc: "Tips en oefeningen voor streets (11:1).",
-    dnames: ["Tips", "Oefenen", "Rekenen"],
-    levels: ["Uitleg", "Plaatsen en rekenen", "Moeilijker"],
-    gen: d => genStreet(d)
-  },
-  {
-    id: "tipsCorner", name: "Corners", sym: "4", color: "#e67700", defD: 1,
-    desc: "Tips, notatie (2/6 = corner) en oefeningen voor corners (8:1).",
-    dnames: ["Tips", "Oefenen", "Rekenen"],
-    levels: ["Uitleg", "Plaatsen en valkuilen", "Moeilijker"],
-    gen: d => genCorner(d)
-  },
-  {
     id: "pictures", name: "Picture bets", sym: "◉", color: "#c2255c", defD: 2,
     desc: "De 14 picture bets uit de opleiding. Herken het patroon en vul de uitbetaling in.",
     dnames: ["2 chips", "3 chips", "Alles"],
@@ -324,9 +306,9 @@ export const CATS = [
   },
   {
     id: "groot", name: "Grote uitbetaling", sym: "Σ", color: "#e8590c", defD: 1,
-    desc: "Chips op alle inzetten rond het winnende nummer. Reken het totaal uit.",
+    desc: "Chips van één kleur op alle inzetten rond het winnende nummer. Reken het totaal uit.",
     dnames: ["1–3 chips", "1–5 chips", "1–10 chips"],
-    levels: ["1 tot 3 chips", "1 tot 5 chips", "1 tot 10 chips"],
+    levels: ["1 tot 3 chips per positie", "1 tot 5 chips per positie", "1 tot 10 chips per positie"],
     gen: d => grootItem(d)
   },
   {
@@ -341,7 +323,7 @@ export const MIXABLE = CATS.filter(c => c.id !== "mix" && c.id !== "theorie").ma
 
 export const PRESETS = [
   { name: "Alle tafels t/m ×20", parts: [{ cat: "tafels", d: 1, tables: TABLES.slice() }], count: 50, limit: 0 },
-  { name: "Snelle tafels: 5 seconden", parts: [{ cat: "tafels", d: 1, tables: [5, 8, 11, 17, 35] }], count: 25, limit: 5 },
+  { name: "Snelle tafels: 5 seconden", parts: [{ cat: "tafels", d: 1, tables: TABLES.slice() }], count: 25, limit: 5 },
   { name: "Theorie proeftoets", parts: [{ cat: "theorie", d: 2 }], count: 25, limit: 0 },
   { name: "Chips plaatsen + buitenvolgorde", parts: [{ cat: "plaatsen", d: 2 }, { cat: "buitenorde", d: 1 }], count: 20, limit: 0 },
   { name: "Alle kleuren en kolommen", parts: [{ cat: "kleuren", d: 2 }], count: 40, limit: 0 },

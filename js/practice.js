@@ -1,5 +1,5 @@
 // Praktijkgenerators: chips plaatsen (opleidingsnotatie) en buiten-betalingsvolgorde.
-import { parseBet, formatBet, promptLabel, toSpotId, SIXLINES } from "./notation.js";
+import { parseBet, formatBet, toSpotId, SIXLINES } from "./notation.js";
 import { outsidePaymentOrder, describeNumber } from "./outsideOrder.js";
 
 const R = Math.random;
@@ -39,7 +39,7 @@ function randomInsideBet(filter) {
   return pools[type]();
 }
 
-/** 2.1 Chips plaatsen with training notation. */
+/** 2.1 Chips plaatsen — alleen notatie, geen kanssoort benoemen. */
 export function placeItem(d, typeFilter) {
   const filters = [
     ["straight"],
@@ -48,12 +48,13 @@ export function placeItem(d, typeFilter) {
   ];
   const bet = randomInsideBet(typeFilter || filters[d] || filters[2]);
   const id = toSpotId(bet);
+  const label = formatBet(bet);
   return Q("plaatsen", {
-    t: `Plaats ${formatBet(bet)}`,
-    q: `Plaats: ${promptLabel(bet)}`,
+    t: `Plaats ${label}`,
+    q: `Plaats: ${label}`,
     steps: [{ kind: "tap", name: "plek", a: id }],
-    answerText: promptLabel(bet),
-    hint: `${promptLabel(bet)} → tik op de juiste positie. ${bet.type === "corner" && formatBet(bet) === "2/6" ? "Let op: 2/6 is een corner." : ""}`
+    answerText: label,
+    hint: `Tik op de juiste positie voor ${label}.`
   });
 }
 
